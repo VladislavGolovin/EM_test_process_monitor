@@ -38,7 +38,6 @@ is_service_available() {
 # Функция проверки, был ли процесс перезапущен
 was_process_restarted() {
   current_pid=$(get_process_pid)
-  local old_pid=""
     
   if [ -z "$last_pid" ]; then
       # Первый запуск - инициализируем PID
@@ -47,7 +46,6 @@ was_process_restarted() {
   fi
   
   if [ "$last_pid" != "$current_pid" ] && [ -n "$current_pid" ]; then
-      old_pid=$last_pid
       last_pid=$current_pid
       return 0
   fi
