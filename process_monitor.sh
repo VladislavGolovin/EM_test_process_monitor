@@ -14,11 +14,6 @@ log() {
   echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"
 }
 
-# Функция логирования перезапусков
-log_restart() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') - Процесс $PROCESS_NAME был перезапущен. PID до: $old_pid, PID после: $current_pid. Всего перезапусков: $total_restarts" >> "$LOG_FILE"
-}
-
 # Функция получения PID процесса
 get_process_pid() {
     pgrep -x "$PROCESS_NAME" | head -1
@@ -64,10 +59,8 @@ while true; do
     if is_process_running; then
       if was_process_restarted; then
         ((total_restarts++))
-        log_restart
+        log("Процесс $PROCESS_NAME был перезапущен. PID до: $old_pid, PID после: $current_pid. Всего перезапусков: $total_restarts")
       fi
-    else
-      log "Процесс $PROCESS_NAME не найден"
     fi
     sleep $SLEEP_INTERVAL
 done
