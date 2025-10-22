@@ -4,10 +4,33 @@
 PROCESS_NAME="btop"                             # Имя процесса для мониторинга
 LOG_FILE="/var/log/monitoring.log"              # Файл лога
 SERVICE_URL="https://test.com/monitoring/api"   # URL сервиса для проверки доступности
-SLEEP_INTERVAL=5                                # Интервал проверки в секундах
+SLEEP_INTERVAL=10                               # Интервал проверки в секундах
 total_restarts=0                                # Кол-во рестартов процесса
 last_pid=""                                     # Последний PID процесса  
 current_pid=""                                  # Текущий PID процесса
+
+# Функция настройки прав лог-файла
+setup_log_permissions() {
+  # Проверяем, существует ли файл и доступен ли для записи
+  if [ -f "$LOG_FILE" ] && [ ! -w "$LOG_FILE" ]; then
+      echo "Запрос прав sudo для настройки прав лог-файла..."
+      
+      # Пытаемся изменить владельца файла
+      if sudo chown $USER:$USER "$LOG_FILE" 2>/dev/null; then
+          echo "✓ Права на лог-файл настроены"
+      else
+          echo "Не удалось настроить права."
+          return 1
+      fi
+  elif [ ! -f "$LOG_FILE" ]; then
+      echo "Создание лог-файла..."
+      sudo touch "$LOG_FILE"
+      sudo chown $USER:$USER "$LOG_FILE"
+  fi
+  
+  return 0
+}
+
 
 # Функция логирования
 log() {
@@ -16,7 +39,7 @@ log() {
 
 # Функция получения PID процесса
 get_process_pid() {
-    pgrep -x "$PROCESS_NAME" | head -1
+  pgrep -x "$PROCESS_NAME" | head -1
 }
 
 # Функция проверки процесса
@@ -40,14 +63,14 @@ was_process_restarted() {
   current_pid=$(get_process_pid)
     
   if [ -z "$last_pid" ]; then
-      # Первый запуск - инициализируем PID
-      last_pid=$current_pid
-      return 1
+    # Первый запуск - инициализируем PID
+    last_pid=$current_pid
+    return 1
   fi
   
   if [ "$last_pid" != "$current_pid" ] && [ -n "$current_pid" ]; then
-      last_pid=$current_pid
-      return 0
+    last_pid=$current_pid
+    return 0
   fi
   
   last_pid=$current_pid
@@ -63,6 +86,9 @@ get_process_uptime() {
     echo "0"
   fi
 }
+
+# Инициализируем файл лога
+setup_log_permissions
 
 # Основной цикл
 while true; do
