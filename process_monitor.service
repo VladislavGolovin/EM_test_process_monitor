@@ -1,5 +1,5 @@
 [Unit]
-Description=Process Monitor
+Description=Process Monitor "test" application
 After=network.target
 StartLimitIntervalSec=0
 
