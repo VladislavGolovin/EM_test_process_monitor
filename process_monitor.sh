@@ -4,6 +4,8 @@
 PROCESS_NAME="btop"                             # Имя процесса для мониторинга
 LOG_FILE="/var/log/monitoring.log"              # Файл лога
 SERVICE_URL="https://test.com/monitoring/api"   # URL сервиса для проверки доступности
+CONNECTION_TIMEOUT=5                            # Максимальное время на установку соединения в секундах
+CONNECTION_MAX_TIME=10                          # Максимальное время на обработку соединения в секундах 
 SLEEP_INTERVAL=10                               # Интервал проверки в секундах
 total_restarts=0                                # Кол-во рестартов процесса
 last_pid=""                                     # Последний PID процесса  
@@ -11,45 +13,60 @@ current_pid=""                                  # Текущий PID проце�
 
 # Функция настройки прав лог-файла
 setup_log_permissions() {
-  # Проверяем, существует ли файл и доступен ли для записи
+  # Проверяем, существует ли лог-файл и доступен ли для записи
   if [ -f "$LOG_FILE" ] && [ ! -w "$LOG_FILE" ]; then
-      echo "Запрос прав sudo для настройки прав лог-файла..."
+    echo "Запрос прав sudo для настройки прав лог-файла..."
       
-      # Пытаемся изменить владельца файла
-      if sudo chown $USER:$USER "$LOG_FILE" 2>/dev/null; then
-          echo "✓ Права на лог-файл настроены"
-      else
-          echo "Не удалось настроить права."
-          return 1
-      fi
+    # Пытаемся изменить владельца файла
+    if sudo chown $USER:$USER "$LOG_FILE" 2>/dev/null; then
+      echo "Права на запись в лог-файл настроены"
+    else
+      echo "Не удалось настроить права на лог-файл"
+      return 1
+    fi
   elif [ ! -f "$LOG_FILE" ]; then
-      echo "Создание лог-файла..."
-      sudo touch "$LOG_FILE"
-      sudo chown $USER:$USER "$LOG_FILE"
+    echo "Создание лог-файла..."
+    sudo touch "$LOG_FILE"
+    sudo chown $USER:$USER "$LOG_FILE"
   fi
   
   return 0
 }
-
 
 # Функция логирования
 log() {
   echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"
 }
 
-# Функция получения PID процесса
-get_process_pid() {
-  pgrep -x "$PROCESS_NAME" | head -1
+# Функция проверки доступности утилиты pgrep
+check_utils() {
+  if ! command -v pgrep &> /dev/null; then
+    return 1
+  fi
+  return 0
 }
 
-# Функция проверки процесса
+# Функция получения PID процесса (использует pgrep если доступен)
+get_process_pid() {
+  if check_utils; then
+    pgrep -x "$PROCESS_NAME" | head -1
+  else
+    ps -e -o pid,comm= | awk -v proc="$PROCESS_NAME" '$2 == proc {print $1; exit}'
+  fi
+}
+
+# Функция проверки процесса (использует pgrep если доступен)
 is_process_running() {
-  pgrep -x "$PROCESS_NAME" > /dev/null
+  if check_utils; then
+    pgrep -x "$PROCESS_NAME" > /dev/null
+  else
+    ps -e -o comm= | grep -q "^${PROCESS_NAME}$"
+  fi
 }
 
 # Функция проверки доступности сервиса с ограниченным временем подключения. Доступным считаем только ответ 200.
 is_service_available() {
-  response=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 --max-time 10 "$SERVICE_URL")
+  response=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout $CONNECTION_TIMEOUT --max-time $CONNECTION_MAX_TIME "$SERVICE_URL")
 
   if [ "$response" -eq 200 ]; then
     return 0
@@ -77,16 +94,6 @@ was_process_restarted() {
   return 1
 }
 
-# Функция получения времени работы процесса
-get_process_uptime() {
-  local pid=$(get_process_pid)
-  if [ -n "$pid" ]; then
-    ps -p "$pid" -o etimes= 2>/dev/null | awk '{print $1}'
-  else
-    echo "0"
-  fi
-}
-
 # Инициализируем файл лога
 setup_log_permissions
 
@@ -101,5 +108,5 @@ while true; do
       log "Сервер мониторинга $SERVICE_URL не доступен"
     fi
   fi
-  sleep $SLEEP_INTERVAL
+  sleep $(($SLEEP_INTERVAL - $CONNECTION_TIMEOUT))
 done
