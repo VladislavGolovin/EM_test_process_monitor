@@ -1,12 +1,12 @@
 #!/bin/bash
 
 # Настройки
-PROCESS_NAME="btop"                             # Имя процесса для мониторинга
+PROCESS_NAME="test"                             # Имя процесса для мониторинга
 LOG_FILE="/var/log/monitoring.log"              # Файл лога
 SERVICE_URL="https://test.com/monitoring/api"   # URL сервиса для проверки доступности
 CONNECTION_TIMEOUT=5                            # Максимальное время на установку соединения в секундах
 CONNECTION_MAX_TIME=10                          # Максимальное время на обработку соединения в секундах 
-SLEEP_INTERVAL=10                               # Интервал проверки в секундах
+SLEEP_INTERVAL=60                               # Интервал проверки в секундах
 total_restarts=0                                # Кол-во рестартов процесса
 last_pid=""                                     # Последний PID процесса  
 current_pid=""                                  # Текущий PID процесса
@@ -55,7 +55,7 @@ get_process_pid() {
   fi
 }
 
-# Функция проверки процесса (использует pgrep если доступен)
+# Функция проверки процесса (использует pgrep если доступен и точное совпадение по имени)
 is_process_running() {
   if check_utils; then
     pgrep -x "$PROCESS_NAME" > /dev/null
