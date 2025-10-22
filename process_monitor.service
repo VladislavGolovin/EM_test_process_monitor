@@ -1,0 +1,22 @@
+[Unit]
+Description=Process Monitor
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=past_here_your_username
+Group=past_here_your_username
+ExecStart=/path/to/process_monitor.sh
+Restart=always
+RestartSec=1
+StandardOutput=journal
+StandardError=journal
+
+# Создание лог-файла с правильными правами
+ExecStartPre=/bin/touch /var/log/monitoring.log
+ExecStartPre=/bin/chown your_username:your_username /var/log/monitoring.log
+ExecStartPre=/bin/chmod 644 /var/log/monitoring.log
+
+[Install]
+WantedBy=multi-user.target
