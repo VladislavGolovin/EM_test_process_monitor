@@ -2,7 +2,6 @@
 
 # Скрипт установки мониторинга
 LOG_FILE="/var/log/monitoring.log"
-SCRIPT_NAME="process_monitor.sh"
 
 echo "Настройка прав для мониторинга..."
 
