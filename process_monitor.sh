@@ -97,6 +97,8 @@ was_process_restarted() {
 # Инициализируем файл лога
 setup_log_permissions
 
+log "Мониторинг успешно запущен"
+
 # Основной цикл
 while true; do
   if is_process_running; then
@@ -110,3 +112,5 @@ while true; do
   fi
   sleep $(($SLEEP_INTERVAL - $CONNECTION_TIMEOUT))
 done
+
+log "Мониторинг завершён"
